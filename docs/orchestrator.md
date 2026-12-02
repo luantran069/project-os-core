@@ -53,6 +53,8 @@ runtime:
     max_turns: 200 # agent steps per message
     approval_timeout_minutes: 30
     poll_seconds: 30
+    unattended: # see "Running unattended"
+      enabled: false
   chat: # read by the board
     stale_hours: 24 # warn when a chat's workpad stands still this long
 ```
@@ -170,6 +172,60 @@ review:
 The owner can still use every button in "Chờ duyệt", or add `human_review` to an issue
 at any time to keep the decision. Reviews run one at a time, beside the coder's
 `max_concurrent_agents`.
+
+## Running unattended
+
+With `unattended.enabled: true` the coder's session never waits for the owner. Why is in
+[ADR-0008](decisions/ADR-0008-unattended-orchestrator.md).
+
+```yaml
+runtime:
+  claude:
+    unattended:
+      enabled: true
+      blocked: # optional: more steps only the owner may take
+        - pattern: '\b(?:rm|mv)\b.*\bfixtures/' # in a command or a written file's path
+          reason: delete kept data # completes "only the owner may ..."
+      owner_topics: # optional: more topics the agent may not settle itself
+        - "investment (?:rules?|thresholds?)"
+```
+
+Patterns are case-insensitive regular expressions. Quote them in YAML.
+
+| The session wants to                               | What happens                                     |
+| -------------------------------------------------- | ------------------------------------------------ |
+| Take a step only the owner may take                | Refused at once; the agent carries on            |
+| Ask a question                                     | The "(Recommended)" option, else the first       |
+| Ask about money, merging, releases, credentials... | Refused; the agent writes the question down      |
+| Do anything else                                   | Runs, also where Claude Code would ask the owner |
+
+Refused steps:
+
+- **Merging and gates**: merging or approving a pull request, force-pushing, pushing to
+  the default branch, tags and remote deletions, releases, adding `ready`, removing
+  `human_review` or `pilot_review`, board decisions over MCP, and the same through
+  `gh api` or `curl`.
+- **Secrets**: `.env` files (not `.env.example`), SSH keys, cloud, npm and GitHub
+  credentials, listing the environment, and variables such as `$GITHUB_TOKEN`.
+- **Production**: deploying, `kubectl`, `terraform apply`, `helm upgrade`, `psql` and
+  other database clients, `ssh`, Docker on another machine, publishing a package.
+- **Messages and money**: mail, chat webhooks, payment services, MCP tools whose name
+  says they write.
+- **The owner's work and the controls**: `git reset --hard`, `git clean -f`, skipping
+  hooks, writing outside the workspace (the temporary folder is allowed), `.project-os/`,
+  `.claude/settings*.json` and `.claude/hooks/`, the desktop and the owner's browser.
+
+The text of commit messages, pull requests, issue comments and Markdown files may name
+these commands.
+
+After a turn with a refusal the feature shows "Claude chờ bạn" with the agent's final
+message, which ends with "Decisions needed". A reply resumes the session but does not
+unlock the step: take it on the board or by hand. The chat panel shows each refusal and
+each answer given for the owner; `.orchestrator/logs/<date>.jsonl` also has the calls
+Claude Code would have asked about.
+
+The rules match command text, so a script can do what they do not see. Give the agent a
+GitHub token without more rights than it needs, and protect the default branch.
 
 ## Limits of this version
 

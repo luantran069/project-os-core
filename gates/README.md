@@ -33,6 +33,8 @@ Rules that hold for every project:
 - Only the owner adds `ready` or removes a review label. With `gates.merge: ai` the
   AI reviewer also does both, for features handed off with `ai_review` (ADR-0005 in
   `docs/decisions/`).
+- An unattended orchestrator (`runtime.claude.unattended`, ADR-0008) passes no gate in
+  the owner's place. It refuses the step and the agent lists it for the owner.
 - A blocked agent removes only `ready`, adds `blocked`, records what it needs in
   the workpad, and leaves the ticket's state unchanged.
 

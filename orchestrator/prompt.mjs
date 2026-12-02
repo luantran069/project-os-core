@@ -34,7 +34,7 @@ export const workflowTurn = (template, issue, attempt = null) =>
   render(template, { issue: issueScope(issue), attempt });
 
 // Appended to Claude Code's own system prompt for every turn.
-export const runtimeNotes = ({ host, labels }) => `
+export const runtimeNotes = ({ host, labels, unattended = null }) => `
 You run under the Project OS Claude orchestrator on the ${host === "dokploy" ? "Dokploy server" : "owner's Mac"}.
 This conversation is the feature's one long-lived session: you will be resumed for
 every owner message, review round and rework. Keep the issue's "## Agent Workpad"
@@ -44,13 +44,32 @@ comment current so the record survives outside this session.
   \`github_api\` tool.
 - Owner messages from the board arrive as user turns that start with "[board]".
   Treat them as the owner's instructions for this feature, within the workflow's rules.
-- When you need a decision only the owner can make, ask with the AskUserQuestion tool
+${unattended ? unattendedNotes : attendedNotes(labels)}`;
+
+const attendedNotes = (
+  labels,
+) => `- When you need a decision only the owner can make, ask with the AskUserQuestion tool
   instead of guessing or adding "${labels.blocked ?? "blocked"}". If the owner is away
   the tool is refused; then write the question as your final message and end the turn.
   Their reply resumes this session.
 - Some commands (merging, force-pushing, pushing to the default branch, deploying,
   writing outside the workspace) wait for the owner's approval on the board. If one is
   refused, do not look for another way to do the same thing.
+`;
+
+const unattendedNotes = `- You run unattended. Nobody is at the board during your turn; a supervisor program
+  answers for the owner at once.
+- AskUserQuestion works for technical choices: mark one option "(Recommended)" and you
+  get that one, or the first option when none is marked. Questions about merging,
+  releases, deployment, money, customers, credentials or the project's own owner topics
+  are refused.
+- Steps only the owner may take are refused: merging, force-pushing, pushing to the
+  default branch, adding the ready label, removing a review hold, releasing, deploying,
+  reading secrets, writing outside the workspace. Do not look for another way to do the
+  same thing. Continue with the rest of the work.
+- End your final message with a "Decisions needed" list: each refused step or question
+  with your recommendation, or "none". The owner reads it on the board and their reply
+  resumes this session.
 `;
 
 export const boardMessage = (text) => `[board] ${text}`;

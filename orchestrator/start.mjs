@@ -12,6 +12,11 @@ import { createRelay } from "./relay.mjs";
 import { createReviewer, reviewerNotes, reviewSettings } from "./review.mjs";
 import { createRunner } from "./runner.mjs";
 import { createStore } from "./store.mjs";
+import {
+  createAuditLog,
+  createSupervisor,
+  unattendedSettings,
+} from "./unattended.mjs";
 import { createWorkspaces } from "./workspace.mjs";
 
 export const hosts = ["mac", "dokploy"];
@@ -82,6 +87,12 @@ export function configure(manifest, env) {
   } catch (error) {
     errors.push(error.message);
   }
+  let unattended = null;
+  try {
+    unattended = unattendedSettings(manifest);
+  } catch (error) {
+    errors.push(error.message);
+  }
   if (errors.length) throw new Error(errors.join("\n"));
   const claude = runtime.claude ?? {};
   return {
@@ -95,6 +106,7 @@ export function configure(manifest, env) {
     approvalTimeoutMs: Number(claude.approval_timeout_minutes ?? 30) * 60_000,
     pollMs: Number(claude.poll_seconds ?? 30) * 1000,
     review,
+    unattended,
     agentEnv: Object.fromEntries(
       Object.entries(env).filter(([key]) => !privateKeys.includes(key)),
     ),
@@ -187,6 +199,13 @@ export async function main(env = process.env) {
     approvalTimeoutMs: settings.approvalTimeoutMs,
     model: settings.model,
     env: settings.agentEnv,
+    supervisor: settings.unattended
+      ? createSupervisor({
+          settings: settings.unattended,
+          labels: settings.labels,
+          log: createAuditLog(join(stateDir, "logs")),
+        })
+      : null,
   });
   const gh = createGitHub({
     repo: settings.repo,
@@ -244,7 +263,7 @@ export async function main(env = process.env) {
       setTimeout(() => process.exit(0), 1000).unref();
     });
   console.log(
-    `Claude orchestrator${settings.agent ? ` "${settings.agent}"` : ""} for ${settings.repo} on ${settings.host}, board ${new URL(env.BOARD_URL).origin}${reviewer ? ", AI reviewer on (gates.merge: ai)" : ""}`,
+    `Claude orchestrator${settings.agent ? ` "${settings.agent}"` : ""} for ${settings.repo} on ${settings.host}, board ${new URL(env.BOARD_URL).origin}${reviewer ? ", AI reviewer on (gates.merge: ai)" : ""}${settings.unattended ? ", unattended" : ""}`,
   );
   try {
     await relay.listen((command) => controller.handle(command));

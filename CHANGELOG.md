@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0 (2026-12-02)
+
+- The Claude orchestrator can run unattended (ADR-0008, from good-ideas' agent runner).
+  With `runtime.claude.unattended.enabled: true` nothing waits for the owner: steps only
+  the owner may take are refused at once, questions get the option the agent marked
+  "(Recommended)", and questions about an owner's topic are refused. The agent lists what
+  was refused under "Decisions needed", and the feature waits for the owner with that
+  message. Off by default.
+- A `PreToolUse` hook makes the check, so allow rules in a project's
+  `.claude/settings.json` cannot go around it. `unattended.blocked` and
+  `unattended.owner_topics` add a project's own steps and topics.
+- Every decision is a JSON line in `.orchestrator/logs/<date>.jsonl`. The board's chat
+  panel shows refusals and answers.
+- `check-project` and the orchestrator's start-up refuse a mistake in the settings.
+- To adopt: sync, redeploy the board (older boards drop the new events), set
+  `runtime.claude.unattended` if wanted and restart the orchestrator.
+
 ## 0.12.0 (2026-11-16)
 
 - GitHub milestones group features, and a Timeline tab draws them (ADR-0007). Cards
