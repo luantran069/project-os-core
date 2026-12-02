@@ -2,6 +2,7 @@ import { access, readdir, readFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { unattendedSettings } from "../orchestrator/unattended.mjs";
 import { checkWorkflow } from "../symphony/check.mjs";
 import { placeholders } from "./new-project.mjs";
 import {
@@ -135,6 +136,11 @@ export async function checkProject(directory) {
       errors.push("project.yaml runtime.host must be mac or dokploy");
     if (manifest?.tracker?.kind !== "github")
       errors.push("The Claude orchestrator needs tracker.kind: github");
+  }
+  try {
+    unattendedSettings(manifest);
+  } catch (error) {
+    errors.push(error.message);
   }
   const staleHours = manifest?.runtime?.chat?.stale_hours;
   if (

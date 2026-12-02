@@ -58,6 +58,8 @@ export function createRunner({
   // "reviewer" runs the read-only policy; onResult hears how each turn ended.
   role = "coder",
   onResult,
+  // Unattended mode (unattended.mjs): decides in the owner's place, at once.
+  supervisor = null,
 }) {
   const queues = new Map(); // issue -> [{ text, workspace }]
   const active = new Map(); // issue -> AbortController
@@ -98,6 +100,85 @@ export function createRunner({
         pump();
       });
     }
+  }
+
+  // Runs a supervisor decision and tells the board about refusals and answers. If
+  // the supervisor itself fails, the step is refused.
+  function supervise(issue, toolName, onAway, decision) {
+    let verdict;
+    try {
+      verdict = decision();
+    } catch (error) {
+      console.error(`Unattended check of #${issue} failed: ${error.message}`);
+      verdict = {
+        reason: "the unattended check failed",
+        message:
+          "The unattended check failed, so this step is refused. End your turn and say so.",
+      };
+    }
+    if (verdict?.message) {
+      onAway();
+      publish(issue, {
+        kind: "supervisor",
+        outcome: "denied",
+        tool: toolName,
+        text: verdict.reason,
+      });
+    } else if (verdict?.answers)
+      publish(issue, {
+        kind: "supervisor",
+        outcome: "answered",
+        tool: toolName,
+        text: Object.entries(verdict.answers)
+          .map(([question, answer]) => `${question} → ${answer}`)
+          .join("\n"),
+      });
+    return verdict;
+  }
+
+  // Sees every tool call. canUseTool does not: the project's allow rules approve
+  // calls before it is asked.
+  const supervisorHooks = (issue, workspace, onAway) => ({
+    PreToolUse: [
+      {
+        hooks: [
+          async (input) => {
+            const refused = supervise(issue, input.tool_name, onAway, () =>
+              supervisor.check(
+                { issue, workspace },
+                input.tool_name,
+                input.tool_input ?? {},
+              ),
+            );
+            return refused
+              ? {
+                  hookSpecificOutput: {
+                    hookEventName: "PreToolUse",
+                    permissionDecision: "deny",
+                    permissionDecisionReason: refused.message,
+                  },
+                }
+              : {};
+          },
+        ],
+      },
+    ],
+  });
+
+  function superviseAsk(
+    issue,
+    workspace,
+    toolName,
+    input,
+    decisionReason,
+    onAway,
+  ) {
+    const verdict = supervise(issue, toolName, onAway, () =>
+      supervisor.answer({ issue, workspace }, toolName, input, decisionReason),
+    );
+    return verdict.message
+      ? { behavior: "deny", message: verdict.message }
+      : { behavior: "allow", updatedInput: verdict.updatedInput };
   }
 
   function gate(issue, workspace, toolName, input, signal, onAway) {
@@ -180,6 +261,9 @@ export function createRunner({
     store.update(issue, { status: "running", workspace, question: null });
     publish(issue, { kind: "status", status: "running" });
     let ownerAway = false;
+    const onAway = () => {
+      ownerAway = true;
+    };
     let sessionId = before.sessionId;
     let result = null;
     let failure = null;
@@ -190,10 +274,24 @@ export function createRunner({
           cwd: workspace,
           ...(sessionId ? { resume: sessionId } : {}),
           permissionMode: "default",
-          canUseTool: (toolName, input, { signal } = {}) =>
-            gate(issue, workspace, toolName, input, signal, () => {
-              ownerAway = true;
-            }),
+          canUseTool: async (
+            toolName,
+            input,
+            { signal, decisionReason } = {},
+          ) =>
+            supervisor
+              ? superviseAsk(
+                  issue,
+                  workspace,
+                  toolName,
+                  input,
+                  decisionReason,
+                  onAway,
+                )
+              : gate(issue, workspace, toolName, input, signal, onAway),
+          ...(supervisor
+            ? { hooks: supervisorHooks(issue, workspace, onAway) }
+            : {}),
           systemPrompt: {
             type: "preset",
             preset: "claude_code",

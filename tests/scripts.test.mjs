@@ -140,6 +140,28 @@ test("the check reports a missing file, a newer core and a label mismatch", () =
     assert.ok(errors.some((e) => e.includes('ready label "os-ready"')));
   }));
 
+test("a mistake in runtime.claude.unattended fails the check", () =>
+  withProject(async (dir) => {
+    const path = join(dir, "project.yaml");
+    const manifest = await readFile(path, "utf8");
+    const check = async (value) => {
+      await writeFile(
+        path,
+        manifest.replace(
+          /\n  max_concurrent_agents: 1\n/,
+          `\n  max_concurrent_agents: 1\n  claude:\n    unattended: ${value}\n`,
+        ),
+      );
+      return (await checkProject(dir)).errors.filter((e) =>
+        e.includes("unattended"),
+      );
+    };
+    assert.deepEqual(await check("{ enabled: true }"), []);
+    assert.deepEqual(await check("true"), [
+      "project.yaml runtime.claude.unattended must be a mapping with enabled: true or false",
+    ]);
+  }));
+
 test("runtime.chat.stale_hours must be a number above 0", () =>
   withProject(async (target) => {
     const set = (value) =>

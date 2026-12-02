@@ -1773,6 +1773,14 @@
               list,
             );
           }
+          if (event.kind === "supervisor")
+            return el(
+              "div",
+              { class: "note" },
+              event.outcome === "answered"
+                ? `Tự trả lời thay bạn: ${event.text}`
+                : `Đã chặn, chờ bạn quyết định (${event.tool}): ${event.text}`,
+            );
           if (event.kind === "request-closed")
             return el(
               "div",

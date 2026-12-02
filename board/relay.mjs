@@ -54,6 +54,13 @@ function cleanEvent(event, seq) {
         reason: text(event.reason, 200),
         summary: text(event.summary, 2000),
       };
+    case "supervisor":
+      return {
+        ...base,
+        outcome: event.outcome === "answered" ? "answered" : "denied",
+        tool: text(event.tool, 80),
+        text: text(event.text, 2000),
+      };
     case "request-closed":
       return {
         ...base,
