@@ -5,10 +5,33 @@ provider. Each provider has its own guide that maps this model onto that provide
 objects and API. Read this file first, then the guide for the project's
 `infrastructure.provider` in `project.yaml`.
 
-| Provider | Guide                    | Status                                                         |
-| -------- | ------------------------ | -------------------------------------------------------------- |
-| Dokploy  | [dokploy.md](dokploy.md) | In use; drawn from the Always-With-You project (December 2026) |
-| Others   | Not written yet          | Add one with [Adding a provider](#adding-a-provider)           |
+Each project chooses one provider, with `--infrastructure <provider>` when it is
+created or later in `project.yaml`:
+
+| `provider` | Guide                    | Status                                                         |
+| ---------- | ------------------------ | -------------------------------------------------------------- |
+| `dokploy`  | [dokploy.md](dokploy.md) | In use; drawn from the Always-With-You project (December 2026) |
+| `aws`      | [aws.md](aws.md)         | Written and CLI-checked; no project runs on it yet             |
+| others     | Not written yet          | Add one with [Adding a provider](#adding-a-provider)           |
+
+## Choosing a provider
+
+The owner decides; an agent can lay out the trade-offs with this table and the
+project's expected traffic, team and budget.
+
+| Consideration      | Dokploy                                                         | AWS                                                                 |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| What you run       | One server (VPS) you maintain, with Dokploy on it               | Managed services; no server to patch for ECS Fargate and RDS        |
+| Cost shape         | The server's fixed price, shared by all projects on it          | Per resource; load balancer, database and NAT are billed while idle |
+| Deploys            | Dokploy builds from Git on push                                 | CI builds images, pushes to ECR and updates ECS                     |
+| Scaling and uptime | Limited to the server; one machine is a single point of failure | Multiple availability zones, autoscaling                            |
+| Database backups   | Configure a destination yourself                                | Automated RDS backups and point-in-time restore                     |
+| Setup effort       | Low: one API, minutes per service                               | Higher: network, IAM, load balancer, certificates                   |
+| Good fit           | Early products, prototypes, low traffic, tight budget           | Products that need availability, compliance or growth headroom      |
+
+A project can start on one provider and move later: the model, the service roles
+and the `docs/infrastructure.md` record stay the same, so a move is a new provider
+procedure plus a data migration.
 
 What belongs where:
 
@@ -149,5 +172,5 @@ Write `infrastructure/<provider>.md` with:
    container before starting the new one), and how to fix them.
 5. Known gaps in the project the guide was drawn from.
 
-Then add the provider to the table at the top and to `infrastructureProviders` in
-[`scripts/check-project.mjs`](../scripts/check-project.mjs).
+Then add the provider to the tables at the top and to `infrastructureProviders` in
+[`scripts/new-project.mjs`](../scripts/new-project.mjs).

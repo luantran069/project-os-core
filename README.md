@@ -58,13 +58,18 @@ it once.
 
 ```bash
 node scripts/new-project.mjs ../my-app \
-  --name "My App" --repo luantran069/my-app --owner "Luan Tran"
+  --name "My App" --repo luantran069/my-app --owner "Luan Tran" \
+  --infrastructure dokploy
 node scripts/check-project.mjs ../my-app
 ```
 
 This also copies the Symphony orchestrator into the project's
 `.project-os/symphony/`. When the core releases a new version, run
 `node scripts/sync-project.mjs ../my-app` to update.
+
+`--infrastructure` is optional: `dokploy` or `aws` (see
+[choosing a provider](infrastructure/README.md#choosing-a-provider)). Leave it out
+to decide later in `project.yaml`.
 
 `new-project` refuses a directory that is not empty, and a directory after
 `git init` counts as not empty. In that case generate into a temporary directory

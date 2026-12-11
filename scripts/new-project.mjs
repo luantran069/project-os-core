@@ -18,7 +18,12 @@ export const placeholders = [
   "REPO",
   "OWNER",
   "DATE",
+  "INFRASTRUCTURE",
 ];
+
+// Hosting providers with a guide in the core's infrastructure/ directory. A
+// project picks one with --infrastructure, or later in project.yaml.
+export const infrastructureProviders = ["dokploy", "aws"];
 
 async function listFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -45,6 +50,11 @@ export async function createProject(target, values) {
     if (!values[key]) throw new Error(`Missing required option: ${key}`);
   if (!/^[\w.-]+\/[\w.-]+$/.test(values.repo))
     throw new Error("--repo must look like owner/name");
+  const provider = values.infrastructure ?? null;
+  if (provider !== null && !infrastructureProviders.includes(provider))
+    throw new Error(
+      `--infrastructure must be one of: ${infrastructureProviders.join(", ")}`,
+    );
   const destination = resolve(target);
   if (!(await isEmptyOrMissing(destination)))
     throw new Error(`Target directory is not empty: ${destination}`);
@@ -57,6 +67,7 @@ export async function createProject(target, values) {
     __REPO__: values.repo,
     __OWNER__: values.owner,
     __DATE__: values.date ?? new Date().toISOString().slice(0, 10),
+    __INFRASTRUCTURE__: provider ?? "null",
   };
 
   const written = [];
@@ -85,11 +96,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       name: { type: "string" },
       repo: { type: "string" },
       owner: { type: "string" },
+      infrastructure: { type: "string" },
     },
   });
   if (positionals.length !== 1) {
     console.error(
-      'Usage: node scripts/new-project.mjs <target-dir> --name "My App" --repo owner/my-app --owner "Name"',
+      'Usage: node scripts/new-project.mjs <target-dir> --name "My App" --repo owner/my-app --owner "Name" [--infrastructure dokploy|aws]',
     );
     process.exit(2);
   }

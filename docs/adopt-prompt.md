@@ -22,7 +22,7 @@ Work in this order and stop to ask me if a step fails or a choice is unclear:
    gates/README.md. Note the core version (VERSION file).
 3. Generate a skeleton into another temporary directory (new-project refuses a
    non-empty directory):
-   node <core>/scripts/new-project.mjs <tmp>/skeleton --name "<App Name>" --repo <owner>/<repo> --owner "<Owner Name>"
+   node <core>/scripts/new-project.mjs <tmp>/skeleton --name "<App Name>" --repo <owner>/<repo> --owner "<Owner Name>" [--infrastructure dokploy|aws]
 4. Bring the skeleton in without overwriting anything:
    - Copy files the repository does not have: project.yaml, memory/,
      docs/idea-planning-template.md, marketing/brand.md (only if marketing is on).

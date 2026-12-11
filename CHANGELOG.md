@@ -12,8 +12,14 @@
   Always-With-You project, with API calls checked against Dokploy v0.31.8: create the
   project, database, applications, domains, Compose services and backups, deploy and
   verify, without printing the secrets Dokploy returns.
-- `project.yaml` gains `infrastructure.provider` (default `null`). The check rejects a
-  value that is not a lowercase name and warns when the core has no guide for it.
+- `infrastructure/aws.md` maps the model onto AWS: ECS Fargate services behind one
+  Application Load Balancer, RDS PostgreSQL, ECR, Secrets Manager, ACM and CloudWatch
+  logs, with AWS CLI commands checked against aws-cli 2.36.2. No project runs on it
+  yet. `infrastructure/README.md` compares the providers to help the owner choose.
+- Projects choose a provider: `new-project --infrastructure dokploy|aws` writes
+  `infrastructure.provider` in `project.yaml` (default `null`) and refuses a provider
+  without a guide. The check rejects a value that is not a lowercase name and warns
+  when the core has no guide for it.
 - New projects get `docs/infrastructure.md` to record their provider, services, IDs
   and environment variable names, and an Infrastructure section in `AGENTS.md`. The
   release agent reads both.

@@ -19,10 +19,14 @@ today, but projects may run elsewhere later, and the core is public.
 - `infrastructure/README.md` holds the provider-neutral model: service roles,
   naming (`<slug>-<role>`), rules, inputs to collect, procedure order, verification
   and safety rules for agents.
-- `infrastructure/<provider>.md` maps the model onto one provider. Dokploy is the
-  first, with API calls checked against the provider's OpenAPI document.
-- `project.yaml` gains `infrastructure.provider` (default `null`). The check
-  accepts any lowercase name and warns when the core has no guide for it.
+- `infrastructure/<provider>.md` maps the model onto one provider. The owner asked
+  for a choice of providers: Dokploy (API calls checked against its OpenAPI
+  document) and AWS (ECS Fargate, RDS, ALB; CLI commands checked against the AWS
+  CLI) are the first two, and `infrastructure/README.md` compares them.
+- Each project chooses one: `new-project --infrastructure <provider>` writes
+  `infrastructure.provider` in `project.yaml` (default `null`) and accepts only
+  providers with a guide. The check accepts any lowercase name and warns when the
+  core has no guide for it.
 - Each project records its actual services, IDs and environment variable names in
   `docs/infrastructure.md`, from the template. Hosts, IDs and secrets never go into
   the core.

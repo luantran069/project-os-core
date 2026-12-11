@@ -6,8 +6,10 @@ the provider guide there has the exact procedure. This file records what actuall
 exists. Environment variables are listed by **name only**: values stay in the
 provider's secret store.
 
-TODO(owner): choose the provider, set `infrastructure.provider` in `project.yaml`,
-and fill in this file once the services exist.
+TODO(owner): choose the provider (`dokploy` or `aws`, see the core's
+[choosing a provider](https://github.com/luantran069/project-os-core/tree/master/infrastructure#choosing-a-provider)),
+set `infrastructure.provider` in `project.yaml`, and fill in this file once the
+services exist.
 
 ## Provider
 

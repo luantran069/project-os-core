@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { checkWorkflow } from "../symphony/check.mjs";
-import { placeholders } from "./new-project.mjs";
+import { infrastructureProviders, placeholders } from "./new-project.mjs";
 import {
   coreVersion,
   manifestPath,
@@ -21,9 +21,6 @@ export const requiredFiles = [
   "memory/learnings.md",
   "docs/idea-planning-template.md",
 ];
-
-// Hosting providers with a guide in the core's infrastructure/ directory.
-export const infrastructureProviders = ["dokploy"];
 
 const semver = /^(\d+)\.(\d+)\.(\d+)$/;
 const compare = (a, b) => {

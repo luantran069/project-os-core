@@ -184,6 +184,32 @@ test("infrastructure.provider is optional, and a provider without a core guide i
     ]);
   }));
 
+test("--infrastructure picks a provider with a core guide and refuses others", async () => {
+  const root = await mkdtemp(join(tmpdir(), "project-os-"));
+  try {
+    for (const provider of ["dokploy", "aws"]) {
+      const target = join(root, provider);
+      await createProject(target, { ...options, infrastructure: provider });
+      const manifest = parse(
+        await readFile(join(target, "project.yaml"), "utf8"),
+      );
+      assert.equal(manifest.infrastructure.provider, provider);
+      const { errors, warnings } = await checkProject(target);
+      assert.deepEqual(errors, []);
+      assert.ok(!warnings.some((w) => w.includes("infrastructure")));
+    }
+    await assert.rejects(
+      createProject(join(root, "other"), {
+        ...options,
+        infrastructure: "heroku",
+      }),
+      /--infrastructure must be one of: dokploy, aws/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("leftover placeholders are errors", () =>
   withProject(async (target) => {
     await writeFile(join(target, "memory/state.md"), "Owner: __OWNER__\n");
