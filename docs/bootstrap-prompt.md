@@ -21,7 +21,7 @@ Work in this order and stop to ask me if a step fails:
    gates/README.md before going on. Note the core version (VERSION file).
 3. Generate the skeleton into another temporary directory (new-project refuses a
    directory that contains .git):
-   node <core>/scripts/new-project.mjs <tmp>/skeleton --name "<App Name>" --repo <owner>/<repo> --owner "<Owner Name>"
+   node <core>/scripts/new-project.mjs <tmp>/skeleton --name "<App Name>" --repo <owner>/<repo> --owner "<Owner Name>" [--infrastructure dokploy|aws]
    Copy everything in <tmp>/skeleton/. into the current directory without overwriting.
 4. Run `npm install` in this repository to create package-lock.json (the worker runs `npm ci`).
 5. Run `node <core>/scripts/check-project.mjs .` and fix until it passes. List every

@@ -32,6 +32,7 @@ updating a library.
 project-os-core/          this repository
   agents/                 agent roles: job, inputs, outputs, permission limits
   gates/                  the four approval gates and their tracker labels
+  infrastructure/         provider-neutral hosting model, plus one guide per provider (Dokploy)
   playbooks/              shared lessons, drawn from projects
   template/               skeleton for a new project
   symphony/               orchestrator: runs an agent per feature (GitHub Issues)
@@ -45,6 +46,7 @@ my-app/                   a project created from the template
   WORKFLOW.md             Symphony configuration and the coding agent prompt
   memory/                 vision, decisions, state, learnings
   docs/idea-planning-template.md
+  docs/infrastructure.md  where the project runs: provider, services, IDs, env names
   marketing/brand.md
   .project-os/            copy of the core's symphony/ and board/, written by sync-project, never edited by hand
 ```
@@ -56,13 +58,18 @@ it once.
 
 ```bash
 node scripts/new-project.mjs ../my-app \
-  --name "My App" --repo luantran069/my-app --owner "Luan Tran"
+  --name "My App" --repo luantran069/my-app --owner "Luan Tran" \
+  --infrastructure dokploy
 node scripts/check-project.mjs ../my-app
 ```
 
 This also copies the Symphony orchestrator into the project's
 `.project-os/symphony/`. When the core releases a new version, run
 `node scripts/sync-project.mjs ../my-app` to update.
+
+`--infrastructure` is optional: `dokploy` or `aws` (see
+[choosing a provider](infrastructure/README.md#choosing-a-provider)). Leave it out
+to decide later in `project.yaml`.
 
 `new-project` refuses a directory that is not empty, and a directory after
 `git init` counts as not empty. In that case generate into a temporary directory
@@ -93,6 +100,9 @@ Details and the matching tracker labels: [`gates/README.md`](gates/README.md).
 - [Adopt prompt](docs/adopt-prompt.md): let an agent put an existing repository on the core.
 - [Moving good-ideas onto the core](docs/adopting-good-ideas.md): what was
   extracted, what stays in good-ideas, next steps.
+- [Infrastructure](infrastructure/README.md): how a product is laid out where it
+  runs, independent of the provider; [Dokploy](infrastructure/dokploy.md) is the
+  first provider guide.
 - [Agent roles](agents/README.md).
 - [Playbooks](playbooks/README.md).
 

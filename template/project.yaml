@@ -34,6 +34,11 @@ labels:
   pilot_review: symphony-pilot-review
   ai_review: symphony-ai-review
 
+# Where the product runs. The model and provider guides are in the core's
+# infrastructure/; the project records its services in docs/infrastructure.md.
+infrastructure:
+  provider: __INFRASTRUCTURE__ # dokploy | aws; null until the owner decides
+
 # Autonomy: L0 suggest, L1 ask first, L2 act then report, L3 automatic.
 modules:
   assess: { enabled: false, autonomy: L0 }

@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { checkWorkflow } from "../symphony/check.mjs";
-import { placeholders } from "./new-project.mjs";
+import { infrastructureProviders, placeholders } from "./new-project.mjs";
 import {
   coreVersion,
   manifestPath,
@@ -144,6 +144,17 @@ export async function checkProject(directory) {
     errors.push(
       "project.yaml runtime.chat.stale_hours must be a number above 0",
     );
+  const provider = manifest?.infrastructure?.provider;
+  if (provider !== undefined && provider !== null) {
+    if (typeof provider !== "string" || !/^[a-z0-9-]+$/.test(provider))
+      errors.push(
+        "project.yaml infrastructure.provider must be null or a lowercase name",
+      );
+    else if (!infrastructureProviders.includes(provider))
+      warnings.push(
+        `No core guide for infrastructure provider ${provider}; record its layout in docs/infrastructure.md and propose a guide to the core`,
+      );
+  }
   if (orchestrator === "symphony") {
     try {
       await checkWorkflow(false, root);
