@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.0 (2026-12-11)
+
+- Infrastructure is a provider-neutral model with one guide per provider (ADR-0008).
+  `infrastructure/README.md` describes service roles (database, api, worker, web,
+  board, special), `<slug>-<role>` naming, rules (one service per process, private
+  database, domains only on entry points, secrets in the provider, zero-downtime
+  redeploys, connection budget, backups, release order), the inputs to collect,
+  verification and safety rules for agents.
+- `infrastructure/dokploy.md` maps the model onto Dokploy, drawn from the
+  Always-With-You project, with API calls checked against Dokploy v0.31.8: create the
+  project, database, applications, domains, Compose services and backups, deploy and
+  verify, without printing the secrets Dokploy returns.
+- `project.yaml` gains `infrastructure.provider` (default `null`). The check rejects a
+  value that is not a lowercase name and warns when the core has no guide for it.
+- New projects get `docs/infrastructure.md` to record their provider, services, IDs
+  and environment variable names, and an Infrastructure section in `AGENTS.md`. The
+  release agent reads both.
+- To adopt: sync the project, add `infrastructure: { provider: <name> }` to
+  `project.yaml`, and copy `template/docs/infrastructure.md` into `docs/`.
+
 ## 0.12.0 (2026-11-16)
 
 - GitHub milestones group features, and a Timeline tab draws them (ADR-0007). Cards

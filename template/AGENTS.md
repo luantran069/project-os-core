@@ -12,6 +12,14 @@ decisions as ADRs in `memory/decisions/`.
 
 TODO(owner): add domain rules agents must always follow (data handling, legal, tone).
 
+## Infrastructure
+
+`docs/infrastructure.md` records where the product runs. Follow the core's
+[infrastructure model](https://github.com/luantran069/project-os-core/tree/master/infrastructure)
+and the guide for `infrastructure.provider` in `project.yaml`. Creating or changing
+infrastructure follows the `deploy` module's autonomy and gate G3. Never print,
+commit or paste provider credentials or environment values.
+
 ## Git worktree workflow
 
 `master` is the default and integration branch. Use an isolated Git worktree for

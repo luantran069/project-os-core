@@ -22,6 +22,9 @@ export const requiredFiles = [
   "docs/idea-planning-template.md",
 ];
 
+// Hosting providers with a guide in the core's infrastructure/ directory.
+export const infrastructureProviders = ["dokploy"];
+
 const semver = /^(\d+)\.(\d+)\.(\d+)$/;
 const compare = (a, b) => {
   const [x, y] = [a, b].map((v) => v.match(semver).slice(1).map(Number));
@@ -144,6 +147,17 @@ export async function checkProject(directory) {
     errors.push(
       "project.yaml runtime.chat.stale_hours must be a number above 0",
     );
+  const provider = manifest?.infrastructure?.provider;
+  if (provider !== undefined && provider !== null) {
+    if (typeof provider !== "string" || !/^[a-z0-9-]+$/.test(provider))
+      errors.push(
+        "project.yaml infrastructure.provider must be null or a lowercase name",
+      );
+    else if (!infrastructureProviders.includes(provider))
+      warnings.push(
+        `No core guide for infrastructure provider ${provider}; record its layout in docs/infrastructure.md and propose a guide to the core`,
+      );
+  }
   if (orchestrator === "symphony") {
     try {
       await checkWorkflow(false, root);

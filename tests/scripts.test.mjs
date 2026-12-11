@@ -159,6 +159,31 @@ test("runtime.chat.stale_hours must be a number above 0", () =>
     }
   }));
 
+test("infrastructure.provider is optional, and a provider without a core guide is a warning", () =>
+  withProject(async (target) => {
+    const set = (value) =>
+      edit(join(target, "project.yaml"), (text) =>
+        text.replace(/\n  provider: .*\n/, `\n  provider: ${value}\n`),
+      );
+    assert.deepEqual((await checkProject(target)).errors, []);
+    await set("dokploy");
+    const known = await checkProject(target);
+    assert.deepEqual(known.errors, []);
+    assert.ok(!known.warnings.some((w) => w.includes("infrastructure")));
+    await set("fly-io");
+    const unknown = await checkProject(target);
+    assert.deepEqual(unknown.errors, []);
+    assert.ok(
+      unknown.warnings.some((w) =>
+        w.includes("No core guide for infrastructure provider fly-io"),
+      ),
+    );
+    await set("[dokploy]");
+    assert.deepEqual((await checkProject(target)).errors, [
+      "project.yaml infrastructure.provider must be null or a lowercase name",
+    ]);
+  }));
+
 test("leftover placeholders are errors", () =>
   withProject(async (target) => {
     await writeFile(join(target, "memory/state.md"), "Owner: __OWNER__\n");
